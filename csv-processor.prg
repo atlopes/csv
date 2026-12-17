@@ -64,6 +64,8 @@ DEFINE CLASS _CSVProcessor AS Custom
 	InlineDelimitedNewLine = .F.
 	* how newlines are inserted in a value (.NULL. if newlines are not transformed)
 	NewLine = .NULL.
+	* set to non-empty to use escape chars (on input)
+	EscapeChar = ""
 	* boxed data
 	BoxedData = .F.
 	BoxedRowDelimiters = "||"
@@ -163,6 +165,7 @@ DEFINE CLASS _CSVProcessor AS Custom
 						'<memberdata name="dropexistingtable" type="property" display="DropExistingTable"/>' + ;
 						'<memberdata name="emptyisnull" type="property" display="EmptyIsNull"/>' + ;
 						'<memberdata name="encodedrowseparator" type="property" display="EncodedRowSeparator"/>' + ;
+						'<memberdata name="escapechar" type="property" display="EscapeChar"/>' + ;
 						'<memberdata name="fieldmapping" type="property" display="FieldMapping"/>' + ;
 						'<memberdata name="filelength" type="property" display="FileLength"/>' + ;
 						'<memberdata name="fileposition" type="property" display="FilePosition"/>' + ;
@@ -513,7 +516,7 @@ DEFINE CLASS _CSVProcessor AS Custom
 		LOCAL FileContents AS String
 		LOCAL ARRAY ColumnsBuffer(1)
 		LOCAL ColumnText AS String
-		LOCAL ColLineIndex AS Integer
+		LOCAL ColLineIndex AS Integer, CharIndex AS Integer, EscapeIndex AS Integer
 		LOCAL Pending AS String
 		LOCAL IsDelimited AS Boolean
 		LOCAL InsideDelimiters AS Boolean
@@ -569,6 +572,21 @@ DEFINE CLASS _CSVProcessor AS Custom
 
 				* the (partial or complete) value from the CSV field
 				m.ColumnText = m.ColumnsBuffer(m.ColLineIndex)
+				* for escaped text, verify if there is a broken escaped sequence at the end
+				IF LEN(This.EscapeChar) == 1 AND This.EscapeChar $ m.ColumnText
+					m.CharIndex = 1
+					DO WHILE m.CharIndex < LEN(m.ColumnText)
+						IF SUBSTR(m.ColumnText, m.CharIndex, 1) == This.EscapeChar
+							m.CharIndex = m.CharIndex + 1
+						ENDIF
+						m.CharIndex = m.CharIndex + 1
+					ENDDO
+					IF m.CharIndex > LEN(m.ColumnText)		&& this means that we broke the line at a EscapeChar + ValueSeparator sequence
+						* restore the sequence and continue
+						m.Pending = m.Pending + m.ColumnText + This.ValueSeparator
+						LOOP
+					ENDIF
+				ENDIF
 				* if it includes transformed newlines, change them back into real newlines
 				IF !ISNULL(This.NewLine)
 					m.ColumnText = STRTRAN(m.ColumnText, This.NewLine, This.RowSeparator)
@@ -581,9 +599,22 @@ DEFINE CLASS _CSVProcessor AS Custom
 
 					m.InsideDelimiters = .T.
 
+					m.EscapeIndex = 0
+					IF LEN(This.EscapeChar) == 1 AND This.EscapeChar $ m.Pending
+						m.CharIndex = AT(This.EscapeChar, m.Pending)
+						DO WHILE m.CharIndex < LEN(m.Pending)
+							* locate the last escape sequence
+							IF SUBSTR(m.Pending, m.CharIndex, 1) == This.EscapeChar
+								m.EscapeIndex = m.CharIndex
+								m.CharIndex = m.CharIndex + 1
+							ENDIF
+							m.CharIndex = m.CharIndex + 1
+						ENDDO
+					ENDIF
+
 					m.TrailDelimiters = 0
 					* check the case where the field may end wth a bunch of delimiters...
-					IF LEN(m.Pending) > 1
+					IF LEN(m.Pending) > 1 AND m.EscapeIndex < LEN(m.Pending) - 2
 						DO WHILE RIGHT(m.ColumnText, LEN(This.ValueDelimiter)) == This.ValueDelimiter
 							m.TrailDelimiters = m.TrailDelimiters + 1
 							m.ColumnText = LEFT(m.ColumnText, LEN(m.ColumnText) - LEN(This.ValueDelimiter))
@@ -597,11 +628,22 @@ DEFINE CLASS _CSVProcessor AS Custom
 						m.InsideDelimiters = .F.
 
 					* if the field ended with a delimiter
-					CASE RIGHT(m.Pending, LEN(This.ValueDelimiter)) == This.ValueDelimiter AND (m.TrailDelimiters / 2) != INT(m.TrailDelimiters / 2)
+					CASE RIGHT(m.Pending, LEN(This.ValueDelimiter)) == This.ValueDelimiter AND ;
+							((m.TrailDelimiters / 2) != INT(m.TrailDelimiters / 2) OR m.EscapeIndex == LEN(m.Pending) - 2)
 						* remove the delimiters from the column data, at the beginning and at the end of the field
 						m.Pending = SUBSTR(m.Pending, LEN(This.ValueDelimiter) + 1, LEN(m.Pending) - (LEN(This.ValueDelimiter) + 1))
-						* and also in the middle
-						m.Pending = STRTRAN(m.Pending, REPLICATE(This.ValueDelimiter, 2), This.ValueDelimiter)
+						* and also in the middle, unless there are escape sequences
+						IF m.EscapeIndex > 0
+							m.CharIndex = 1
+							DO WHILE m.CharIndex < LEN(m.Pending)
+								IF SUBSTR(m.Pending, m.CharIndex, 1) == This.EscapeChar
+									m.Pending = STUFF(m.Pending, m.CharIndex, 1, '')
+								ENDIF
+								m.CharIndex = m.CharIndex + 1
+							ENDDO
+						ELSE
+							m.Pending = STRTRAN(m.Pending, REPLICATE(This.ValueDelimiter, 2), This.ValueDelimiter)
+						ENDIF
 						m.InsideDelimiters = .F.
 
 					OTHERWISE

@@ -24,6 +24,7 @@ Go to [Overview](DOCUMENTATION.md "Overview"), or [Examples](examples.md "Exampl
 | DropExistingTable | L | If importing into a database, drop existing table if the target table already exists (defaults to .F.). |
 | EmptyIsNull | L | Treat empty columns as .NULL. (defaults do .F.) |
 | EncodedRowSeparator | C | The string that separates rows in the CSV file, as adjusted for the file encoding (automatically set). |
+| EscapeChar | C | A single character that prefixes a escape sequence in the CSV file (defaults to "", meaning no escape sequences are used). Import, only. |
 | FieldMapping | O | A collection of cursor field names, mapped (by indexed position or by key) to the columns in the CSV file. Used in append mode. |
 | FieldTypes | O | A collection of cursor field types, mapped (by indexed position or by key) to the columns in the CSV file. Field types can be one of `ILDTBYN` or `Vnnn` (where 0 < nnn < 255). Used in import mode. |
 | FileLength | N | The total length of the CSV file, in bytes. |
