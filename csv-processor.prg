@@ -215,12 +215,14 @@ DEFINE CLASS _CSVProcessor AS Custom
 						'<memberdata name="outputdate" type="method" display="OutputDate"/>' + ;
 						'<memberdata name="outputlogical" type="method" display="OutputLogical"/>' + ;
 						'<memberdata name="outputnumber" type="method" display="OutputNumber"/>' + ;
+						'<memberdata name="outputtext" type="method" display="OutputText"/>' + ;
 						'<memberdata name="preencodebinaryvalue" type="method" display="PreEncodeBinaryValue"/>' + ;
 						'<memberdata name="restoredefaultproperties" type="method" display="RestoreDefaultProperties"/>' + ;
 						'<memberdata name="scanbinary" type="method" display="ScanBinary"/>' + ;
 						'<memberdata name="scandate" type="method" display="ScanDate"/>' + ;
 						'<memberdata name="scanlogical" type="method" display="ScanLogical"/>' + ;
 						'<memberdata name="scannumber" type="method" display="ScanNumber"/>' + ;
+						'<memberdata name="scantext" type="method" display="ScanText"/>' + ;
 						'<memberdata name="writebom" type="method" display="WriteBOM"/>' + ;
 					'</VFPData>'
 
@@ -1432,6 +1434,22 @@ DEFINE CLASS _CSVProcessor AS Custom
 		ENDCASE
 
 		RETURN IIF(m.Success, CAST(m.Decoded AS Blob), .NULL.)
+
+	ENDFUNC
+
+	* ScanText (Source)
+	* scan a text
+	FUNCTION ScanText (Source AS String) AS String
+
+		RETURN m.Source
+
+	ENDFUNC
+
+	* OutputText (Source)
+	* output a logical value
+	FUNCTION OutputLogical (Source AS String) AS String
+
+		RETURN m.Source
 
 	ENDFUNC
 

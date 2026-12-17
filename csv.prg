@@ -565,7 +565,7 @@ DEFINE CLASS CSVProcessor AS _CSVProcessor
 						CASE TYPE(m.TargetColumn) $ "WQ"
 							STORE NVL(This.ScanBinary(m.ColumnText), "") TO (m.TargetColumn)
 						OTHERWISE
-							STORE m.ColumnText TO (m.TargetColumn) 
+							STORE This.ScanText(m.ColumnText) TO (m.TargetColumn) 
 						ENDCASE
 					ENDFOR
 
@@ -778,7 +778,7 @@ DEFINE CLASS CSVProcessor AS _CSVProcessor
 					CASE TYPE(m.ColumnData) $ "WQ"
 						m.ColumnValue = This.PreEncodeBinaryValue(&ColumnData.)
 					OTHERWISE
-						m.ColumnValue = TRANSFORM(NVL(EVALUATE(m.ColumnData), NVL(This.NullValue, "")))
+						m.ColumnValue = TRANSFORM(NVL(This.OutputText(EVALUATE(m.ColumnData)), NVL(This.NullValue, "")))
 					ENDCASE
 
 					* finally, encode the value

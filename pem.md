@@ -99,6 +99,9 @@ Scans a formatted logical `m.Source`. Returns .NULL. if `m.Source` does not matc
 ### `ScanNumber (Source) AS Number`
 Scans a formatted numeric `m.Source`. Returns .NULL. if `m.Source` does not represent a numeric value.
 
+### `ScanText (Source) AS String`
+Scans a character `m.Source`.
+
 ### `EncodeValue (Unencoded) AS String`
 Encodes a value, while verifying it does not conflict with delimiters and separators. 
 
@@ -110,6 +113,9 @@ Outputs a logical according to the format defined by `LogicalFalse` and `Logical
 
 ### `OutputNumber (Source) AS String`
 Outputs a number.
+
+### `OutputText (Source) AS String`
+Outputs a string.
 
 Internal:
 
