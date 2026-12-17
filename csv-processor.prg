@@ -588,7 +588,7 @@ DEFINE CLASS _CSVProcessor AS Custom
 					ENDIF
 				ENDIF
 				* if it includes transformed newlines, change them back into real newlines
-				IF !ISNULL(This.NewLine)
+				IF ! ISNULL(This.NewLine) AND ! LEFT(This.NewLine, 1) == This.EscapeChar
 					m.ColumnText = STRTRAN(m.ColumnText, This.NewLine, This.RowSeparator)
 				ENDIF
 				* add it to the fetched value
@@ -637,7 +637,11 @@ DEFINE CLASS _CSVProcessor AS Custom
 							m.CharIndex = 1
 							DO WHILE m.CharIndex < LEN(m.Pending)
 								IF SUBSTR(m.Pending, m.CharIndex, 1) == This.EscapeChar
-									m.Pending = STUFF(m.Pending, m.CharIndex, 1, '')
+									IF ! ISNULL(This.NewLine) AND This.NewLine == SUBSTR(m.Pending, m.CharIndex, 2)
+										m.Pending = STUFF(m.Pending, m.CharIndex, 2, This.RowSeparator)
+									ELSE
+										m.Pending = STUFF(m.Pending, m.CharIndex, 1, '')
+									ENDIF
 								ENDIF
 								m.CharIndex = m.CharIndex + 1
 							ENDDO
