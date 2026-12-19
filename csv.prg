@@ -145,7 +145,7 @@ DEFINE CLASS CSVProcessor AS _CSVProcessor
 				m.ColumnsCount = m.CSVFileContents.Count
 				DIMENSION ColumnsNames(m.ColumnsCount)
 				FOR m.ColumnIndex = 1 TO m.ColumnsCount
-					m.ColumnsNames(m.ColumnIndex) = STRTRAN(m.CSVFileContents.Item(m.ColumnIndex), CRLF, " ")
+					m.ColumnsNames(m.ColumnIndex) = STRTRAN(m.CSVFileContents.Item(m.ColumnIndex), This.RowSeparator, " ")
 				ENDFOR
 				DIMENSION m.CursorFields(m.ColumnsCount, COLUMNDEFSIZE)
 				ACOPY(m.ColumnsNames, m.CSVColumns)
@@ -315,9 +315,9 @@ DEFINE CLASS CSVProcessor AS _CSVProcessor
 					ELSE
 						* remove delimited newlines 
 						IF This.InlineDelimitedNewLine AND ;
-								This.ValueDelimiter + CRLF + This.ValueDelimiter $ m.ColumnsData(m.ColumnIndex)
+								This.ValueDelimiter + This.RowSeparator + This.ValueDelimiter $ m.ColumnsData(m.ColumnIndex)
 							m.ColumnsData(m.ColumnIndex) = STRTRAN(m.ColumnsData(m.ColumnIndex), ;
-								This.ValueDelimiter + CRLF + This.ValueDelimiter, CRLF)
+								This.ValueDelimiter + This.RowSeparator + This.ValueDelimiter, This.RowSeparator)
 						ENDIF
 					ENDIF
 				ENDFOR
@@ -764,10 +764,10 @@ DEFINE CLASS CSVProcessor AS _CSVProcessor
 					DO CASE
 *** DH 2024-10-14: handle N and Y separately: need to convert Y to N so don't get $ in output
 *					CASE TYPE(m.ColumnData) $ "NY"
-					CASE TYPE(m.ColumnData) = "N"
+					CASE TYPE(m.ColumnData) == "N"
 						m.ColumnValue = This.OutputNumber(EVALUATE(m.ColumnData))
-					CASE TYPE(m.ColumnData) = "Y"
-						m.ColumnValue = This.OutputNumber(mton(EVALUATE(m.ColumnData)))
+					CASE TYPE(m.ColumnData) == "Y"
+						m.ColumnValue = This.OutputNumber(MTON(EVALUATE(m.ColumnData)))
 *** DH 2024-10-14: end of change
 					CASE TYPE(m.ColumnData) == "L"
 						m.ColumnValue = This.OutputLogical(EVALUATE(m.ColumnData))

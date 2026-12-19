@@ -15,6 +15,8 @@ ENDIF
 
 * what Excel normally uses to separate cells when it copies a worksheet fragment to the clipboard
 m.CSV.ValueSeparator = CHR(9)
+* let the processor find out what is used as a row separator
+m.CSV.RowSeparator = .NULL.
 
 LOCAL Result AS Integer
 

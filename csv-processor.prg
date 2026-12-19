@@ -64,6 +64,7 @@ DEFINE CLASS _CSVProcessor AS Custom
 	InlineDelimitedNewLine = .F.
 	* how newlines are inserted in a value (.NULL. if newlines are not transformed)
 	NewLine = .NULL.
+	TransformedNewLine = "" + 0h0d0a
 	* set to non-empty to use escape chars (on input)
 	EscapeChar = ""
 	* boxed data
@@ -198,6 +199,7 @@ DEFINE CLASS _CSVProcessor AS Custom
 						'<memberdata name="setcodepage" type="property" display="SetCodepage"/>' + ;
 						'<memberdata name="skiprows" type="property" display="SkipRows"/>' + ;
 						'<memberdata name="thousandsseparator" type="property" display="ThousandsSeparator"/>' + ;
+						'<memberdata name="transformednewline" type="property" display="TransformedNewLine"/>' + ;
 						'<memberdata name="trimmer" type="property" display="Trimmer"/>' + ;
 						'<memberdata name="utf" type="property" display="UTF"/>' + ;
 						'<memberdata name="valuedelimiter" type="property" display="ValueDelimiter"/>' + ;
@@ -255,7 +257,7 @@ DEFINE CLASS _CSVProcessor AS Custom
 		m.Encoded = IIF(This.Trimmer, ALLTRIM(m.Unencoded), m.Unencoded)
 		* and transform newlines
 		IF !ISNULL(This.NewLine)
-			m.Encoded = STRTRAN(m.Encoded, This.RowSeparator, This.NewLine)
+			m.Encoded = STRTRAN(m.Encoded, This.TransformedNewLine, This.NewLine)
 		ENDIF
 		* double the delimiters, if present
 		m.Encoded = STRTRAN(m.Encoded, This.ValueDelimiter, REPLICATE(This.ValueDelimiter, 2))
@@ -591,7 +593,7 @@ DEFINE CLASS _CSVProcessor AS Custom
 				ENDIF
 				* if it includes transformed newlines, change them back into real newlines
 				IF ! ISNULL(This.NewLine) AND ! LEFT(This.NewLine, 1) == This.EscapeChar
-					m.ColumnText = STRTRAN(m.ColumnText, This.NewLine, This.RowSeparator)
+					m.ColumnText = STRTRAN(m.ColumnText, This.NewLine, This.TransformedNewLine)
 				ENDIF
 				* add it to the fetched value
 				m.Pending = m.Pending + m.ColumnText
@@ -640,7 +642,7 @@ DEFINE CLASS _CSVProcessor AS Custom
 							DO WHILE m.CharIndex < LEN(m.Pending)
 								IF SUBSTR(m.Pending, m.CharIndex, 1) == This.EscapeChar
 									IF ! ISNULL(This.NewLine) AND This.NewLine == SUBSTR(m.Pending, m.CharIndex, 2)
-										m.Pending = STUFF(m.Pending, m.CharIndex, 2, This.RowSeparator)
+										m.Pending = STUFF(m.Pending, m.CharIndex, 2, This.TransformedNewLine)
 									ELSE
 										m.Pending = STUFF(m.Pending, m.CharIndex, 1, '')
 									ENDIF
@@ -1446,8 +1448,8 @@ DEFINE CLASS _CSVProcessor AS Custom
 	ENDFUNC
 
 	* OutputText (Source)
-	* output a logical value
-	FUNCTION OutputLogical (Source AS String) AS String
+	* output a string
+	FUNCTION OutputText (Source AS String) AS String
 
 		RETURN m.Source
 
